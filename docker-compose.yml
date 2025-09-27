@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # 1. Backend Service
+  backend:
+    build: 
+      context: C:\Users\SAHASRAKSHEE\OneDrive\Desktop\Dockerpro(review)\pmsbackend     # Path to the backend Dockerfile
+      dockerfile: dockerfile
+    container_name: pmsbackend
+    # Map container port 3000 to host machine port 3000
+    ports:
+      - "3000:3000"
+    networks:
+      - app-network
+    environment:
+      # CRITICAL: If you use a database, refer to it by its service name ('db')
+      DATABASE_HOST: db 
+      NODE_ENV: production
+    restart: always
+
+  # 2. Frontend Service
+  frontend:
+    build: 
+      context: C:\Users\SAHASRAKSHEE\OneDrive\Desktop\Dockerpro(review)\pmsfrontend    # Path to the frontend Dockerfile
+      dockerfile: dockerfile
+    container_name: pmsfrontend
+    # Map container port 80 (Nginx default) to host machine port 80
+    ports:
+      - "80:80"
+    networks:
+      - app-network
+    # Wait for the backend to start before starting the frontend
+    depends_on:
+      - backend
+    environment:
+      # CRITICAL: Frontend needs to call the backend using its service name ('backend')
+      VITE_API_URL: http://backend:3000  # Adjust env var name for your framework
+    restart: always
+    
+  # 3. Database Service (Example: Postgres)
+  db:
+    image: postgres:15-alpine # Use an official Docker Hub image
+    container_name: myapp-postgres-db
+    networks:
+      - app-network
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: mydatabase
+    # Volume for persistent data
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    restart: always
+
+# Define the custom network and volume
+networks:
+  app-network:
+    driver: bridge # Creates an isolated internal network for containers
+
+volumes:
+  db-data: # Storage location for your database files
